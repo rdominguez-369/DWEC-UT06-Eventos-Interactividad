@@ -1,0 +1,16 @@
+# Sistema operativo
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editor (configuración local de VS Code / Live Server)
+.vscode/
+
+# Node (por si se instala algo con npm)
+node_modules/
+npm-debug.log*
+
+# Secretos y temporales
+.env
+*.log
+*.tmp
