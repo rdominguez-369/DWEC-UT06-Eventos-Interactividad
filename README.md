@@ -6,7 +6,7 @@ Ejercicios y práctica de la **UT6 · Eventos e interactividad** del módulo **0
 
 - **Plantillas originales** (los `index.html` de partida y `base.css`): profesora **Marcela Bordolini**, proporcionadas para las actividades del módulo. El código original no es de mi autoría.
 - **Implementaciones en JavaScript** (el `script.js` de cada carpeta): trabajo propio de **Renzo Fabricio Domínguez Ibarra**, alumno de 2.º DAW.
-- Los HTML de partida se publican con autorización de la profesora.
+- Los HTML de partida y el archivo base.css se publican con autorización de la profesora.
 
 ## Estructura
 
@@ -42,7 +42,7 @@ conservar esta estructura de directorios.
 
 | Carpeta | Tema | Técnicas principales | Estado |
 |---|---|---|---|
-| `ej01` | Marcador de baloncesto | addEventListener, dataset, estado, historial | Pendiente |
+| `ej01` | Marcador de baloncesto | addEventListener, dataset, estado, historial | Completado |
 | `ej02` | Panel de eventos del lienzo | Objeto event, preventDefault, teclado | Pendiente |
 | `ej03` | El recorrido en un menú | Captura y burbujeo, stopPropagation | Pendiente |
 | `ej04` | Reserva de mesa | input, change, focusin/focusout, submit | Pendiente |
