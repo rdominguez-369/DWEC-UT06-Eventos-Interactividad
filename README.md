@@ -43,7 +43,7 @@ conservar esta estructura de directorios.
 | Carpeta | Tema | Técnicas principales | Estado |
 |---|---|---|---|
 | `ej01` | Marcador de baloncesto | addEventListener, dataset, estado, historial | Completado |
-| `ej02` | Panel de eventos del lienzo | Objeto event, preventDefault, teclado | Pendiente |
+| `ej02` | Panel de eventos del lienzo | Objeto event, preventDefault, teclado | Completado |
 | `ej03` | El recorrido en un menú | Captura y burbujeo, stopPropagation | Pendiente |
 | `ej04` | Reserva de mesa | input, change, focusin/focusout, submit | Pendiente |
 | `ej05` | Películas favoritas | Delegación, closest, aria-pressed | Pendiente |
