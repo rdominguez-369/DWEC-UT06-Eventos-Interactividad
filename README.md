@@ -46,7 +46,7 @@ conservar esta estructura de directorios.
 | `ej02` | Panel de eventos del lienzo | Objeto event, preventDefault, teclado | Completado |
 | `ej03` | El recorrido en un menú | Captura y burbujeo, stopPropagation | Completado |
 | `ej04` | Reserva de mesa | input, change, focusin/focusout, submit | Completado |
-| `ej05` | Películas favoritas | Delegación, closest, aria-pressed | Pendiente |
+| `ej05` | Películas favoritas | Delegación, closest, aria-pressed | Completado |
 | `ej06` | Autoguardado de apuntes | Antirrebote con setTimeout | Pendiente |
 | `ej08` | Centro de avisos | CustomEvent, AbortController | Pendiente |
 | `ej07` | Preguntas frecuentes en acordeón | aria-expanded, teclado, foco | Pendiente |
