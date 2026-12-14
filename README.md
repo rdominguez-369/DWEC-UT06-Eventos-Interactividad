@@ -45,7 +45,7 @@ conservar esta estructura de directorios.
 | `ej01` | Marcador de baloncesto | addEventListener, dataset, estado, historial | Completado |
 | `ej02` | Panel de eventos del lienzo | Objeto event, preventDefault, teclado | Completado |
 | `ej03` | El recorrido en un menú | Captura y burbujeo, stopPropagation | Completado |
-| `ej04` | Reserva de mesa | input, change, focusin/focusout, submit | Pendiente |
+| `ej04` | Reserva de mesa | input, change, focusin/focusout, submit | Completado |
 | `ej05` | Películas favoritas | Delegación, closest, aria-pressed | Pendiente |
 | `ej06` | Autoguardado de apuntes | Antirrebote con setTimeout | Pendiente |
 | `ej08` | Centro de avisos | CustomEvent, AbortController | Pendiente |
