@@ -49,7 +49,7 @@ conservar esta estructura de directorios.
 | `ej05` | Películas favoritas | Delegación, closest, aria-pressed | Completado |
 | `ej06` | Autoguardado de apuntes | Antirrebote con setTimeout | Completado |
 | `ej08` | Centro de avisos | CustomEvent, AbortController | Completado |
-| `ej07` | Preguntas frecuentes en acordeón | aria-expanded, teclado, foco | Pendiente |
+| `ej07` | Preguntas frecuentes en acordeón | aria-expanded, teclado, foco | Completado |
 | `practica` | Tablero de tareas | Estado + render(), delegación, CustomEvent | Pendiente |
 
 ## Convenciones de código
