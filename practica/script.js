@@ -7,6 +7,9 @@
 document.addEventListener('DOMContentLoaded', () => {
   // 1. Referencias: se buscan una sola vez al cargar.
   const tablero = document.getElementById('tablero');
+  const form = document.getElementById('form-tarea');
+  const nueva = document.getElementById('nueva');
+  const error = document.getElementById('error');
 
   // 2. Datos fijos del tablero. El orden del array es el orden de las columnas.
   const COLUMNAS = ['pendiente', 'curso', 'hecha'];
@@ -86,6 +89,33 @@ document.addEventListener('DOMContentLoaded', () => {
     COLUMNAS.forEach((columna) => listas[columna].replaceChildren());
     tareas.forEach((tarea) => listas[tarea.columna].append(crearTarjeta(tarea)));
   }
+
+    // 3b. Alta de tareas (R1). Se cancela el envío nativo y se gestiona por código.
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+
+    // trim: un texto de solo espacios cuenta como vacío.
+    const texto = nueva.value.trim();
+    if (texto === '') {
+      // #error tiene role="alert": al cambiar su texto, el lector lo anuncia solo.
+      error.textContent = 'Escribe el texto de la tarea.';
+      // El foco vuelve al campo para corregir sin buscar con el ratón.
+      nueva.focus();
+      return;
+    }
+
+    error.textContent = '';
+    // El manejador solo cambia el array; render() hace el resto (R3).
+    tareas.push({ id: siguienteId++, texto, columna: 'pendiente' });
+    render();
+    form.reset();
+    nueva.focus();
+  });
+
+  // El mensaje de error deja de tener sentido en cuanto el usuario vuelve a escribir.
+  nueva.addEventListener('input', () => {
+    error.textContent = '';
+  });
 
   // 4. Pintado inicial.
   render();
