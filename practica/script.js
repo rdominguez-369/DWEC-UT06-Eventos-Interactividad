@@ -1,122 +1,417 @@
+
 /**
  * Práctica evaluable UT6 · Tablero de tareas
  * Autor/a: Renzo Fabricio Domínguez Ibarra
- * Qué hace este fichero: tablero de tareas de tres columnas cuyo estado vive en
- * un array y se pinta con render(). Los manejadores solo cambian el array.
+ *
+ * Tablero de tareas de tres columnas con gestión de estado,
+ * delegación de eventos, filtrado con antirrebote,
+ * atajos de teclado, eventos personalizados y accesibilidad.
  */
+
 document.addEventListener('DOMContentLoaded', () => {
-  // 1. Referencias: se buscan una sola vez al cargar.
+  // ==================================================
+  // 1. REFERENCIAS AL DOM
+  // ==================================================
+
   const tablero = document.getElementById('tablero');
   const form = document.getElementById('form-tarea');
   const nueva = document.getElementById('nueva');
   const error = document.getElementById('error');
+  const filtro = document.getElementById('filtro');
+  const atajos = document.getElementById('atajos');
+  const ayudaBtn = document.getElementById('ayuda-btn');
+  const ayuda = document.getElementById('ayuda');
+  const anuncios = document.getElementById('anuncios');
 
-  // 2. Datos fijos del tablero. El orden del array es el orden de las columnas.
+  // ==================================================
+  // 2. CONSTANTES Y REFERENCIAS A LAS COLUMNAS
+  // ==================================================
+
   const COLUMNAS = ['pendiente', 'curso', 'hecha'];
-  const NOMBRES = { pendiente: 'Pendiente', curso: 'En curso', hecha: 'Hecha' };
 
-  // Lista (ul) de cada columna, buscada una vez: render() la usa en cada pintado.
+  const NOMBRES = {
+    pendiente: 'Pendiente',
+    curso: 'En curso',
+    hecha: 'Hecha',
+  };
+
+  const ESPERA = 300;
+
   const listas = {};
+  const contadores = {};
+
   COLUMNAS.forEach((columna) => {
-    listas[columna] = tablero.querySelector(`[data-columna="${columna}"] ul`);
+    listas[columna] = tablero.querySelector(
+      `[data-columna="${columna}"] ul`
+    );
+
+    contadores[columna] = tablero.querySelector(
+      `[data-contador="${columna}"]`
+    );
   });
 
-  // 3. Estado: ÚNICA fuente de verdad. La pantalla se deduce de aquí (R3).
+  // ==================================================
+  // 3. ESTADO DE LA APLICACIÓN (R3)
+  // ==================================================
+
   let tareas = [
     { id: 1, texto: 'Leer la UT6', columna: 'hecha' },
     { id: 2, texto: 'Hacer los ejercicios 1-4', columna: 'curso' },
     { id: 3, texto: 'Entregar la práctica', columna: 'pendiente' },
   ];
-  // Los ids no se reutilizan aunque se borre una tarea, para que sigan siendo únicos.
+
   let siguienteId = 4;
+  let textoFiltro = '';
+  let temporizador = null;
+
+  // ==================================================
+  // 4. CREACIÓN DE ELEMENTOS DEL DOM (R3 Y R7)
+  // ==================================================
 
   /**
-   * Crea un botón de acción con símbolo y nombre accesible.
-   * @param {string} accion valor de data-accion (izquierda, derecha o borrar)
-   * @param {string} simbolo carácter que se ve en el botón
-   * @param {string} etiqueta aria-label: lo que anuncia el lector de pantalla
-   * @param {boolean} deshabilitado true si la acción no tiene sentido
-   * @returns {HTMLButtonElement}
+   * Crea un botón de acción accesible.
    */
   function crearBoton(accion, simbolo, etiqueta, deshabilitado) {
     const boton = document.createElement('button');
+
     boton.type = 'button';
     boton.dataset.accion = accion;
-    // Un símbolo solo no dice nada a un lector de pantalla: hace falta aria-label (R7).
     boton.setAttribute('aria-label', etiqueta);
     boton.textContent = simbolo;
     boton.disabled = deshabilitado;
+
     return boton;
   }
 
   /**
-   * Crea la tarjeta (li) de una tarea con sus tres botones.
-   * @param {{id: number, texto: string, columna: string}} tarea tarea a pintar
-   * @returns {HTMLLIElement}
+   * Crea la tarjeta correspondiente a una tarea.
    */
   function crearTarjeta(tarea) {
     const posicion = COLUMNAS.indexOf(tarea.columna);
+
     const li = document.createElement('li');
     li.className = 'tarjeta';
-    // El id viaja en el DOM para que el manejador sepa qué tarea del array tocar.
     li.dataset.id = tarea.id;
 
     const texto = document.createElement('span');
-    // textContent: el texto lo escribe el usuario, nunca se interpreta como HTML.
     texto.textContent = tarea.texto;
 
     const acciones = document.createElement('div');
     acciones.className = 'acciones';
+
     acciones.append(
-      // Los botones sin sentido salen deshabilitados: no se puede ir más allá de los extremos.
-      crearBoton('izquierda', '←', `Mover «${tarea.texto}» a la izquierda`, posicion === 0),
-      crearBoton('derecha', '→', `Mover «${tarea.texto}» a la derecha`, posicion === COLUMNAS.length - 1),
-      crearBoton('borrar', '✕', `Borrar «${tarea.texto}»`, false)
+      crearBoton(
+        'izquierda',
+        '←',
+        `Mover «${tarea.texto}» a la izquierda`,
+        posicion === 0
+      ),
+      crearBoton(
+        'derecha',
+        '→',
+        `Mover «${tarea.texto}» a la derecha`,
+        posicion === COLUMNAS.length - 1
+      ),
+      crearBoton(
+        'borrar',
+        '✕',
+        `Borrar «${tarea.texto}»`,
+        false
+      )
     );
 
     li.append(texto, acciones);
+
     return li;
   }
 
+  // ==================================================
+  // 5. RENDERIZADO DEL TABLERO (R3 Y R4)
+  // ==================================================
+
   /**
-   * Pinta el tablero entero a partir del array tareas. Es la única función
-   * que escribe tarjetas en el DOM. No registra manejadores: la delegación
-   * en #tablero (R2) ya cubre las tarjetas que se creen aquí.
-   * @returns {void}
+   * Pinta las tareas que coinciden con el filtro.
+   * El array original no se modifica al filtrar.
    */
   function render() {
-    // Se vacía y se repinta todo: más simple y seguro que parchear el DOM.
-    COLUMNAS.forEach((columna) => listas[columna].replaceChildren());
-    tareas.forEach((tarea) => listas[tarea.columna].append(crearTarjeta(tarea)));
+    COLUMNAS.forEach((columna) => {
+      listas[columna].replaceChildren();
+    });
+
+    const tareasVisibles = tareas.filter((tarea) =>
+      tarea.texto.toLowerCase().includes(textoFiltro)
+    );
+
+    tareasVisibles.forEach((tarea) => {
+      listas[tarea.columna].append(crearTarjeta(tarea));
+    });
   }
 
-    // 3b. Alta de tareas (R1). Se cancela el envío nativo y se gestiona por código.
+  // ==================================================
+  // 6. EVENTOS PERSONALIZADOS (R6)
+  // ==================================================
+
+  /**
+   * Emite un evento personalizado cuando cambia el tablero.
+   */
+  function notificar(mensaje) {
+    tablero.dispatchEvent(
+      new CustomEvent('tablero:cambia', {
+        bubbles: true,
+        detail: { mensaje },
+      })
+    );
+  }
+
+  /**
+   * Actualiza los contadores a partir del estado real.
+   */
+  function actualizarContadores() {
+    COLUMNAS.forEach((columna) => {
+      const cantidad = tareas.filter(
+        (tarea) => tarea.columna === columna
+      ).length;
+
+      contadores[columna].textContent = cantidad;
+    });
+  }
+
+  // Consumidor 1: actualiza los contadores.
+  document.addEventListener('tablero:cambia', () => {
+    actualizarContadores();
+  });
+
+  // Consumidor 2: anuncia el cambio de forma accesible.
+  document.addEventListener('tablero:cambia', (e) => {
+    anuncios.textContent = e.detail.mensaje;
+  });
+
+  // ==================================================
+  // 7. ALTA DE TAREAS Y VALIDACIÓN (R1)
+  // ==================================================
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
 
-    // trim: un texto de solo espacios cuenta como vacío.
     const texto = nueva.value.trim();
+
     if (texto === '') {
-      // #error tiene role="alert": al cambiar su texto, el lector lo anuncia solo.
       error.textContent = 'Escribe el texto de la tarea.';
-      // El foco vuelve al campo para corregir sin buscar con el ratón.
       nueva.focus();
       return;
     }
 
     error.textContent = '';
-    // El manejador solo cambia el array; render() hace el resto (R3).
-    tareas.push({ id: siguienteId++, texto, columna: 'pendiente' });
+
+    tareas.push({
+      id: siguienteId++,
+      texto,
+      columna: 'pendiente',
+    });
+
     render();
+
+    notificar(`Tarea añadida: ${texto}`);
+
     form.reset();
     nueva.focus();
   });
 
-  // El mensaje de error deja de tener sentido en cuanto el usuario vuelve a escribir.
+  // Limpiar el mensaje de error al volver a escribir.
   nueva.addEventListener('input', () => {
     error.textContent = '';
   });
 
-  // 4. Pintado inicial.
+  // ==================================================
+  // 8. GESTIÓN DEL FOCO (R7)
+  // ==================================================
+
+  /**
+   * Recupera el foco después de volver a pintar el tablero.
+   */
+  function recuperarFoco(id, accion) {
+    const tarjeta = tablero.querySelector(
+      `.tarjeta[data-id="${id}"]`
+    );
+
+    if (tarjeta) {
+      const boton = tarjeta.querySelector(
+        `[data-accion="${accion}"]:not(:disabled)`
+      );
+
+      const alternativa = tarjeta.querySelector(
+        'button:not(:disabled)'
+      );
+
+      if (boton) {
+        boton.focus();
+        return;
+      }
+
+      if (alternativa) {
+        alternativa.focus();
+        return;
+      }
+    }
+
+    nueva.focus();
+  }
+
+  // ==================================================
+  // 9. DELEGACIÓN DE EVENTOS (R2)
+  // ==================================================
+
+  tablero.addEventListener('click', (e) => {
+    const boton = e.target.closest('[data-accion]');
+
+    // Ignorar clics que no correspondan a botones de acción.
+    if (!boton || !tablero.contains(boton) || boton.disabled) {
+      return;
+    }
+
+    const tarjeta = boton.closest('.tarjeta');
+
+    if (!tarjeta) {
+      return;
+    }
+
+    // Los atributos data-* contienen cadenas de texto.
+    const id = Number(tarjeta.dataset.id);
+    const accion = boton.dataset.accion;
+
+    // Buscar la tarea real dentro del array.
+    const tarea = tareas.find((tarea) => tarea.id === id);
+
+    if (!tarea) {
+      return;
+    }
+
+    const posicion = COLUMNAS.indexOf(tarea.columna);
+
+    switch (accion) {
+      case 'izquierda':
+        if (posicion > 0) {
+          tarea.columna = COLUMNAS[posicion - 1];
+        } else {
+          return;
+        }
+        break;
+
+      case 'derecha':
+        if (posicion < COLUMNAS.length - 1) {
+          tarea.columna = COLUMNAS[posicion + 1];
+        } else {
+          return;
+        }
+        break;
+
+      case 'borrar':
+        tareas = tareas.filter((tarea) => tarea.id !== id);
+
+        render();
+
+        notificar(`Tarea eliminada: ${tarea.texto}`);
+
+        nueva.focus();
+        return;
+
+      default:
+        return;
+    }
+
+    // Si la tarea se ha movido, actualizar la interfaz.
+    render();
+
+    notificar(
+      `Tarea «${tarea.texto}» movida a ${NOMBRES[tarea.columna]}`
+    );
+
+    recuperarFoco(id, accion);
+  });
+
+  // ==================================================
+  // 10. FILTRADO CON ANTIRREBOTE (R4)
+  // ==================================================
+
+  filtro.addEventListener('input', () => {
+    // Cancelar el filtrado anterior si todavía está pendiente.
+    clearTimeout(temporizador);
+
+    // Esperar hasta que el usuario deje de escribir.
+    temporizador = setTimeout(() => {
+      textoFiltro = filtro.value.trim().toLowerCase();
+
+      render();
+
+      temporizador = null;
+    }, ESPERA);
+  });
+
+  // ==================================================
+  // 11. CUADRO DE AYUDA (R5)
+  // ==================================================
+
+  function abrirAyuda() {
+    if (!ayuda.open) {
+      ayuda.showModal();
+    }
+  }
+
+  ayudaBtn.addEventListener('click', abrirAyuda);
+
+  // ==================================================
+  // 12. ATAJOS DE TECLADO (R5 Y R7)
+  // ==================================================
+
+  document.addEventListener('keydown', (e) => {
+    // No ejecutar atajos si están desactivados.
+    if (!atajos.checked) {
+      return;
+    }
+
+    // El diálogo gestiona Escape de forma nativa.
+    if (ayuda.open) {
+      return;
+    }
+
+    // No interferir con otros atajos del navegador.
+    if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) {
+      return;
+    }
+
+    // No ejecutar atajos mientras el usuario escribe.
+    if (
+      e.target.matches('input, textarea, select') ||
+      e.target.isContentEditable
+    ) {
+      return;
+    }
+
+    switch (e.key.toLowerCase()) {
+      case 'n':
+        e.preventDefault();
+        nueva.focus();
+        break;
+
+      case '/':
+        e.preventDefault();
+        filtro.focus();
+        break;
+
+      case '?':
+        e.preventDefault();
+        abrirAyuda();
+        break;
+
+      default:
+        return;
+    }
+  });
+
+  // ==================================================
+  // 13. INICIALIZACIÓN DE LA APLICACIÓN
+  // ==================================================
+
   render();
+  actualizarContadores();
 });
