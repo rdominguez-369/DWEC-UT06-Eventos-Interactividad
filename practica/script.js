@@ -1,8 +1,92 @@
 /**
  * Práctica evaluable UT6 · Tablero de tareas
- * Autor/a: 
- * Qué hace este fichero: 
+ * Autor/a: Renzo Fabricio Domínguez Ibarra
+ * Qué hace este fichero: tablero de tareas de tres columnas cuyo estado vive en
+ * un array y se pinta con render(). Los manejadores solo cambian el array.
  */
 document.addEventListener('DOMContentLoaded', () => {
-  // Escribe aquí tu código. Comenta cada paso explicando POR QUÉ lo haces así.
+  // 1. Referencias: se buscan una sola vez al cargar.
+  const tablero = document.getElementById('tablero');
+
+  // 2. Datos fijos del tablero. El orden del array es el orden de las columnas.
+  const COLUMNAS = ['pendiente', 'curso', 'hecha'];
+  const NOMBRES = { pendiente: 'Pendiente', curso: 'En curso', hecha: 'Hecha' };
+
+  // Lista (ul) de cada columna, buscada una vez: render() la usa en cada pintado.
+  const listas = {};
+  COLUMNAS.forEach((columna) => {
+    listas[columna] = tablero.querySelector(`[data-columna="${columna}"] ul`);
+  });
+
+  // 3. Estado: ÚNICA fuente de verdad. La pantalla se deduce de aquí (R3).
+  let tareas = [
+    { id: 1, texto: 'Leer la UT6', columna: 'hecha' },
+    { id: 2, texto: 'Hacer los ejercicios 1-4', columna: 'curso' },
+    { id: 3, texto: 'Entregar la práctica', columna: 'pendiente' },
+  ];
+  // Los ids no se reutilizan aunque se borre una tarea, para que sigan siendo únicos.
+  let siguienteId = 4;
+
+  /**
+   * Crea un botón de acción con símbolo y nombre accesible.
+   * @param {string} accion valor de data-accion (izquierda, derecha o borrar)
+   * @param {string} simbolo carácter que se ve en el botón
+   * @param {string} etiqueta aria-label: lo que anuncia el lector de pantalla
+   * @param {boolean} deshabilitado true si la acción no tiene sentido
+   * @returns {HTMLButtonElement}
+   */
+  function crearBoton(accion, simbolo, etiqueta, deshabilitado) {
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.dataset.accion = accion;
+    // Un símbolo solo no dice nada a un lector de pantalla: hace falta aria-label (R7).
+    boton.setAttribute('aria-label', etiqueta);
+    boton.textContent = simbolo;
+    boton.disabled = deshabilitado;
+    return boton;
+  }
+
+  /**
+   * Crea la tarjeta (li) de una tarea con sus tres botones.
+   * @param {{id: number, texto: string, columna: string}} tarea tarea a pintar
+   * @returns {HTMLLIElement}
+   */
+  function crearTarjeta(tarea) {
+    const posicion = COLUMNAS.indexOf(tarea.columna);
+    const li = document.createElement('li');
+    li.className = 'tarjeta';
+    // El id viaja en el DOM para que el manejador sepa qué tarea del array tocar.
+    li.dataset.id = tarea.id;
+
+    const texto = document.createElement('span');
+    // textContent: el texto lo escribe el usuario, nunca se interpreta como HTML.
+    texto.textContent = tarea.texto;
+
+    const acciones = document.createElement('div');
+    acciones.className = 'acciones';
+    acciones.append(
+      // Los botones sin sentido salen deshabilitados: no se puede ir más allá de los extremos.
+      crearBoton('izquierda', '←', `Mover «${tarea.texto}» a la izquierda`, posicion === 0),
+      crearBoton('derecha', '→', `Mover «${tarea.texto}» a la derecha`, posicion === COLUMNAS.length - 1),
+      crearBoton('borrar', '✕', `Borrar «${tarea.texto}»`, false)
+    );
+
+    li.append(texto, acciones);
+    return li;
+  }
+
+  /**
+   * Pinta el tablero entero a partir del array tareas. Es la única función
+   * que escribe tarjetas en el DOM. No registra manejadores: la delegación
+   * en #tablero (R2) ya cubre las tarjetas que se creen aquí.
+   * @returns {void}
+   */
+  function render() {
+    // Se vacía y se repinta todo: más simple y seguro que parchear el DOM.
+    COLUMNAS.forEach((columna) => listas[columna].replaceChildren());
+    tareas.forEach((tarea) => listas[tarea.columna].append(crearTarjeta(tarea)));
+  }
+
+  // 4. Pintado inicial.
+  render();
 });
